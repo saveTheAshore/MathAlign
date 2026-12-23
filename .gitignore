@@ -1,0 +1,24 @@
+# Python and local environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+.env
+.env.*
+.DS_Store
+
+# Downloaded data, models and generated training artifacts
+data/
+models/
+results/
+outputs/
+checkpoints/
+logs/
+swanlog/
+wandb/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.log
