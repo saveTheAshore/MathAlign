@@ -18,7 +18,7 @@ from transformers import (
     PreTrainedTokenizerFast,
 )
 
-from cs336_alignment.checkpointing import (
+from mathalign.checkpointing import (
     get_model_dir,
     get_tokenizer_dir,
     load_optimizer_state_dict,
@@ -69,7 +69,7 @@ def main():
         "ei": ("checkpoint", {"next_ei_step": 1, "inner_step": 0, "global_step": 1}),
         "grpo": ("grpo_step", {"next_step": 1, "global_step": 1, "step": 1}),
     }
-    with tempfile.TemporaryDirectory(prefix="cs336-checkpoint-smoke-") as temporary_dir:
+    with tempfile.TemporaryDirectory(prefix="mathalign-checkpoint-smoke-") as temporary_dir:
         saved_paths = {}
         for name, (prefix, state) in states.items():
             folder = Path(temporary_dir) / name

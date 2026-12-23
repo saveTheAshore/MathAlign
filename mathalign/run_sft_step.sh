@@ -5,10 +5,10 @@ MODEL_ID="${MODEL_ID:-models/Qwen2.5-Math-1.5B}"
 TRAIN_DATA="${TRAIN_DATA:-data/gsm8k/train_sft_reason_gsm8k_raw.jsonl}"
 
 VAL_DATA="${VAL_DATA:-data/gsm8k/test.jsonl}"
-PROMPT_TEMPLATE="cs336_alignment/prompts/r1_zero.prompt"
+PROMPT_TEMPLATE="mathalign/prompts/r1_zero.prompt"
 
 OUTPUT_BASE="${OUTPUT_BASE:-results/sft-gsm8k-raw-fixed}"
-SWANLAB_PROJECT="cs336-sft-gsm8k-raw"
+SWANLAB_PROJECT="${SWANLAB_PROJECT:-mathalign-sft-gsm8k-raw}"
 
 DEVICE="cuda:0"
 VLLM_DEVICE="cuda:0"
@@ -44,7 +44,7 @@ for STEPS in "${STEPS_LIST[@]}"; do
         echo "🔧 Filter: ${FILTER_ARG:-'OFF'}"
         echo "========================================================="
 
-        uv run --extra gpu python -u cs336_alignment/train_sft_step.py \
+        uv run --extra gpu python -u mathalign/train_sft_step.py \
             --model_id "$MODEL_ID" \
             --train_data_path "$TRAIN_DATA" \
             --val_data_path "$VAL_DATA" \

@@ -73,7 +73,7 @@ wheels = [
 ]
 
 [[package]]
-name = "alignment"
+name = "mathalign"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [
@@ -114,7 +114,7 @@ requires-dist = [
     { name = "swanlab", marker = "extra == 'gpu'", specifier = ">=0.10.0" },
     { name = "swanlab", marker = "extra == 'plots'", specifier = ">=0.10.0" },
     { name = "torch" },
-    { name = "torch", marker = "sys_platform == 'linux' and extra == 'gpu'", index = "https://mirror.sjtu.edu.cn/pytorch-wheels/cu129", conflict = { package = "alignment", extra = "gpu" } },
+    { name = "torch", marker = "sys_platform == 'linux' and extra == 'gpu'", index = "https://mirror.sjtu.edu.cn/pytorch-wheels/cu129", conflict = { package = "mathalign", extra = "gpu" } },
     { name = "torch", marker = "sys_platform != 'linux' and extra == 'gpu'" },
     { name = "transformers", specifier = ">=4.50.0" },
     { name = "typer", specifier = ">=0.15.4" },

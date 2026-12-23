@@ -4,10 +4,10 @@ MODEL_ID="${MODEL_ID:-results/sft-gsm8k-raw-fixed/sft_size7473_steps256_gsm8k_ra
 
 TRAIN_DATA="${TRAIN_DATA:-data/gsm8k/train.jsonl}"
 VAL_DATA="${VAL_DATA:-data/gsm8k/test.jsonl}"
-PROMPT_TEMPLATE="cs336_alignment/prompts/r1_zero.prompt"
+PROMPT_TEMPLATE="mathalign/prompts/r1_zero.prompt"
 
 OUTPUT_BASE="${OUTPUT_BASE:-results/ei-gsm8k-from-sft}"
-SWANLAB_PROJECT="cs336-ei-gsm8k"
+SWANLAB_PROJECT="${SWANLAB_PROJECT:-mathalign-ei-gsm8k}"
 
 DEVICE="cuda:0"
 VLLM_DEVICE="cuda:0"
@@ -39,7 +39,7 @@ echo "📚 起始模型: $MODEL_ID"
 echo "🔁 EI 轮数: $N_EI_STEPS | 采样题数: $EI_BATCH_SIZE | 每题采样: $ROLLOUTS"
 echo "========================================================="
 
-uv run --extra gpu python -u cs336_alignment/train_ei_step.py \
+uv run --extra gpu python -u mathalign/train_ei_step.py \
     --model_id "$MODEL_ID" \
     --train_data_path "$TRAIN_DATA" \
     --val_data_path "$VAL_DATA" \

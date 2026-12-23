@@ -14,14 +14,14 @@ from unittest.mock import patch
 import tempfile
 import shutil
 
-from cs336_alignment.sft_utils import(
+from mathalign.sft_utils import(
     tokenize_prompt_and_output,
     sft_microbatch_train_step,
     log_generations,
     compute_entropy
 )
-from cs336_alignment.drgrpo_grader import r1_zero_reward_fn,question_only_reward_fn
-from cs336_alignment.checkpointing import(
+from mathalign.drgrpo_grader import r1_zero_reward_fn,question_only_reward_fn
+from mathalign.checkpointing import(
     seed_everything,
     install_sigterm_handler,
     restore_rng_state,
@@ -399,13 +399,13 @@ def run_expert_iteration(args):
     swanlab.finish()
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="CS336 Expert Iteration Dynamic Step Training")
+    parser = argparse.ArgumentParser(description="MathAlign Expert Iteration Dynamic Step Training")
     
     # 路径配置
     parser.add_argument("--model_id", type=str, default="models/Qwen2.5-Math-1.5B")
     parser.add_argument("--train_data_path", type=str, default="data/gsm8k/train_sft_reason_gsm8k_raw.jsonl")
     parser.add_argument("--val_data_path", type=str, default="data/gsm8k/test.jsonl")
-    parser.add_argument("--prompt_path", type=str, default="cs336_alignment/prompts/r1_zero.prompt")
+    parser.add_argument("--prompt_path", type=str, default="mathalign/prompts/r1_zero.prompt")
     parser.add_argument("--output_dir", type=str, default="results/ei_checkpoints")
     parser.add_argument("--resume", type=str, nargs="?", const="auto", default=None,
                         help="断点续训: 传 auto 自动加载 output_dir 下最新的完整 checkpoint, 或传入具体 checkpoint 目录")
@@ -431,7 +431,7 @@ if __name__ == "__main__":
     parser.add_argument("--vllm_device", type=str, default="cuda:0")
     parser.add_argument("--vllm_gpu_util", type=float, default=0.15)
     parser.add_argument("--max_eval_samples", type=int, default=100)
-    parser.add_argument("--swanlab_project", type=str, default="cs336-ei-dynamic")
+    parser.add_argument("--swanlab_project", type=str, default="mathalign-ei-dynamic")
     parser.add_argument("--swanlab_run_name", type=str, default=None)
     parser.add_argument("--swanlab_mode", type=str, default=None,
                         choices=["online", "local", "offline", "disabled"],

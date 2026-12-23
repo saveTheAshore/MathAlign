@@ -2,12 +2,12 @@ export CUDA_VISIBLE_DEVICES=0
 
 MODEL_ID="${MODEL_ID:-results/sft-gsm8k-raw-fixed/sft_size7473_steps256_gsm8k_raw_fixed/sft_steps256_subset7473_filteredFalse}"
 
-TRAIN_DATA="${TRAIN_DATA:-data/gsm8k/train.jsonl}"
-TEST_DATA="${TEST_DATA:-data/gsm8k/test.jsonl}"
-PROMPT_TEMPLATE="cs336_alignment/prompts/r1_zero.prompt"
+TRAIN_DATA="${TRAIN_DATA:-data/math12k/data/train-00000-of-00001.parquet}"
+TEST_DATA="${TEST_DATA:-data/math12k/data/test-00000-of-00001.parquet}"
+PROMPT_TEMPLATE="mathalign/prompts/r1_zero.prompt"
 
-OUTPUT_BASE="${OUTPUT_BASE:-results/grpo-gsm8k-from-sft}"
-SWANLAB_PROJECT="cs336-grpo-gsm8k"
+OUTPUT_BASE="${OUTPUT_BASE:-results/grpo-math12k-from-sft}"
+SWANLAB_PROJECT="${SWANLAB_PROJECT:-mathalign-grpo-math12k}"
 
 DEVICE="cuda:0"
 VLLM_DEVICE="cuda:0"
@@ -18,7 +18,6 @@ N_GRPO_STEPS=100
 ROLLOUT_BATCH_SIZE=256
 GROUP_SIZE=8
 TRAIN_BATCH_SIZE=256
-# micro batch = train_batch_size / gradient_accumulation_steps = 1
 GRADIENT_ACCUMULATION_STEPS=256
 EPOCHS_PER_ROLLOUT_BATCH=1
 SAMPLING_MAX_TOKENS=1024
@@ -30,16 +29,17 @@ EVAL_SAMPLES="${EVAL_SAMPLES:-1319}"
 SAVE_FREQ=100
 KEEP_LAST_N=2
 
-run_name="grpo_from_sft_steps256_g${N_GRPO_STEPS}_rb${ROLLOUT_BATCH_SIZE}_gs${GROUP_SIZE}"
+run_name="grpo_math12k_from_sft_steps256_g${N_GRPO_STEPS}_rb${ROLLOUT_BATCH_SIZE}_gs${GROUP_SIZE}"
 current_output_dir="${OUTPUT_BASE}/${run_name}"
 
 echo "========================================================="
-echo "🚀 启动 GRPO 实验: $run_name"
+echo "🚀 启动 Math12K GRPO 实验: $run_name"
 echo "📚 起始模型: $MODEL_ID"
+echo "📂 训练集: $TRAIN_DATA | 测试集: $TEST_DATA"
 echo "🔁 GRPO Steps: $N_GRPO_STEPS | Rollout Batch: $ROLLOUT_BATCH_SIZE | Group: $GROUP_SIZE"
 echo "========================================================="
 
-uv run --extra gpu python -u cs336_alignment/train_grpo.py \
+uv run --extra gpu python -u mathalign/train_grpo.py \
     --model_id "$MODEL_ID" \
     --train_data_path "$TRAIN_DATA" \
     --test_data_path "$TEST_DATA" \
@@ -67,8 +67,8 @@ uv run --extra gpu python -u cs336_alignment/train_grpo.py \
     $RESUME_ARG
 
 if [ $? -ne 0 ]; then
-    echo "❌ GRPO 实验 $run_name 失败！"
+    echo "❌ Math12K GRPO 实验 $run_name 失败！"
     exit 1
 fi
 
-echo "✅ GRPO 实验 $run_name 完成！"
+echo "✅ Math12K GRPO 实验 $run_name 完成！"

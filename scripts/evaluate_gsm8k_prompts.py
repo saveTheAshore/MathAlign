@@ -9,15 +9,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from cs336_alignment.vllm_utils import VLLMServer
+    from mathalign.vllm_utils import VLLMServer
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MODEL = "allenai/OLMo-2-0425-1B"
 PROMPTS = {
-    "question_only": PROJECT_ROOT / "cs336_alignment/prompts/question_only.prompt",
-    "r1_zero": PROJECT_ROOT / "cs336_alignment/prompts/r1_zero.prompt",
+    "question_only": PROJECT_ROOT / "mathalign/prompts/question_only.prompt",
+    "r1_zero": PROJECT_ROOT / "mathalign/prompts/r1_zero.prompt",
     "r1_zero_three_shot": PROJECT_ROOT
-    / "cs336_alignment/prompts/r1_zero_three_shot_gsm8k.prompt",
+    / "mathalign/prompts/r1_zero_three_shot_gsm8k.prompt",
 }
 
 def parse_args() -> argparse.Namespace:
@@ -66,7 +66,7 @@ def evaluate_prompt(
     max_tokens: int,
     seed: int,
 ) -> list[dict[str, Any]]:
-    from cs336_alignment.drgrpo_grader import question_only_reward_fn, r1_zero_reward_fn
+    from mathalign.drgrpo_grader import question_only_reward_fn, r1_zero_reward_fn
 
     prompts = [prompt_for(template, example["question"]) for example in examples]
     sampling_params: dict[str, Any] = {
@@ -132,7 +132,7 @@ def main() -> None:
         summarize_results(args.summarize)
         return
 
-    from cs336_alignment.vllm_utils import VLLMServer
+    from mathalign.vllm_utils import VLLMServer
 
     if args.batch_size < 1:
         raise ValueError("--batch-size must be positive")

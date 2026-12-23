@@ -1,5 +1,5 @@
 [project]
-name = "alignment"
+name = "mathalign"
 version = "1.0.0"
 description = "MathAlign: LLM post-training for mathematical reasoning"
 readme = "README.md"
@@ -32,7 +32,7 @@ plots = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["cs336_alignment*"]
+include = ["mathalign*"]
 
 [tool.uv]
 package = true

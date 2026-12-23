@@ -29,12 +29,12 @@ MathAlign 以 Qwen2.5-Math-1.5B 为基础模型，探索监督微调（SFT）、
 
 | 文件 | 功能 |
 | --- | --- |
-| [`cs336_alignment/train_sft_step.py`](cs336_alignment/train_sft_step.py) | SFT 训练流程 |
-| [`cs336_alignment/train_ei_step.py`](cs336_alignment/train_ei_step.py) | 专家迭代训练流程 |
-| [`cs336_alignment/train_grpo.py`](cs336_alignment/train_grpo.py) | GRPO 训练流程 |
-| [`cs336_alignment/grpo_utils.py`](cs336_alignment/grpo_utils.py) | 组内奖励处理与策略梯度损失 |
-| [`cs336_alignment/sft_utils.py`](cs336_alignment/sft_utils.py) | 分词、响应掩码与 SFT 损失 |
-| [`cs336_alignment/checkpointing.py`](cs336_alignment/checkpointing.py) | checkpoint 保存与恢复 |
+| [`mathalign/train_sft_step.py`](mathalign/train_sft_step.py) | SFT 训练流程 |
+| [`mathalign/train_ei_step.py`](mathalign/train_ei_step.py) | 专家迭代训练流程 |
+| [`mathalign/train_grpo.py`](mathalign/train_grpo.py) | GRPO 训练流程 |
+| [`mathalign/grpo_utils.py`](mathalign/grpo_utils.py) | 组内奖励处理与策略梯度损失 |
+| [`mathalign/sft_utils.py`](mathalign/sft_utils.py) | 分词、响应掩码与 SFT 损失 |
+| [`mathalign/checkpointing.py`](mathalign/checkpointing.py) | checkpoint 保存与恢复 |
 | [`scripts/`](scripts/) | 提示词评测与 checkpoint 验证脚本 |
 
 ## 快速开始
@@ -64,7 +64,7 @@ done
 uv run --extra gpu hf download hiyouga/math12k --repo-type dataset \
   --include 'data/*.parquet' --local-dir data/math12k
 
-(cd cs336_alignment && uv run --extra gpu python convert_gsm8k.py)
+(cd mathalign && uv run --extra gpu python convert_gsm8k.py)
 ```
 
 ### 模型训练
@@ -75,12 +75,12 @@ uv run --extra gpu hf download hiyouga/math12k --repo-type dataset \
 export SWANLAB_MODE=local
 
 # 首先进行 SFT，获得后续训练的初始化模型
-bash cs336_alignment/run_sft_step.sh
+bash mathalign/run_sft_step.sh
 
 # 从 SFT 模型出发，分别进行 EI 和 GRPO 训练
-bash cs336_alignment/run_ei_step.sh
-bash cs336_alignment/run_grpo_step.sh
-bash cs336_alignment/run_grpo_math12k.sh
+bash mathalign/run_ei_step.sh
+bash mathalign/run_grpo_step.sh
+bash mathalign/run_grpo_math12k.sh
 ```
 
 各训练脚本均支持通过环境变量自定义 `MODEL_ID`、训练集及评测集路径和 `OUTPUT_BASE`。如需恢复中断的训练，可在使用相同输出目录的前提下，运行脚本前设置 `RESUME_ARG="--resume auto"`。
@@ -100,6 +100,6 @@ uv run python scripts/smoke_checkpoint.py --device cpu
 
 ## 致谢
 
-本项目基于 [Stanford CS336](https://stanford-cs336.github.io/spring2026/) Assignment 5 开展数学推理对齐实验，课程基础代码与提示词保留原始署名。数学答案评测器改编自 [Understand R1-Zero](https://github.com/sail-sg/understand-r1-zero)，并保留 Apache 2.0 版权声明及[许可证文本](licenses/Apache-2.0.txt)。
+本项目基于 斯坦福大学 [Language Modeling from Scratch](https://stanford-cs336.github.io/spring2026/) 课程第五次作业 开展数学推理对齐实验，课程基础代码与提示词保留原始署名。数学答案评测器改编自 [Understand R1-Zero](https://github.com/sail-sg/understand-r1-zero)，并保留 Apache 2.0 版权声明及[许可证文本](licenses/Apache-2.0.txt)。
 
 基础模型及数据集来源：[Qwen2.5-Math-1.5B](https://huggingface.co/Qwen/Qwen2.5-Math-1.5B)、[GSM8K](https://github.com/openai/grade-school-math)、[Math12K](https://huggingface.co/datasets/hiyouga/math12k)。
