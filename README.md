@@ -1,45 +1,45 @@
 # MathAlign
 
-**LLM post-training for mathematical reasoning on a single GPU**
+**单卡大语言模型数学推理能力后训练项目**
 
-MathAlign explores how supervised fine-tuning (SFT), Expert Iteration (EI), and Group Relative Policy Optimization (GRPO) improve Qwen2.5-Math-1.5B on mathematical reasoning tasks. The project implements the training objectives and rollout-to-update loop in PyTorch, uses vLLM for generation and SwanLab for experiment tracking, and supports resumable training.
+MathAlign 以 Qwen2.5-Math-1.5B 为基础模型，探索监督微调（SFT）、专家迭代（Expert Iteration，EI）和组相对策略优化（GRPO）对模型数学推理能力的提升。项目使用 PyTorch 实现训练目标、采样与策略更新流程，结合 vLLM 加速生成、SwanLab 记录实验，并支持断点续训。
 
-## Results
+## 实验结果
 
-Historical experiments ran on one NVIDIA RTX 4090 (24 GB), using BF16 full-parameter training.
+历史实验均在单张 NVIDIA RTX 4090（24 GB）上进行，采用 BF16 全参数训练。
 
-| Training path | Benchmark | Start | Best recorded | Training time |
+| 训练路径 | 评测数据集 | 初始准确率 | 最佳准确率 | 训练耗时 |
 | --- | --- | ---: | ---: | ---: |
-| Base → SFT | GSM8K | 17.44% | **74.83%** | 37 min |
-| SFT → Expert Iteration | GSM8K | 73.39% | **77.10%** | ~74 min |
-| SFT → GRPO | GSM8K | 75.06% | **80.74%** | 110 min |
-| SFT → GRPO | Math12K | 42.60% | **54.20%** | 142 min |
+| Base → SFT | GSM8K | 17.44% | **74.83%** | 37 分钟 |
+| SFT → EI | GSM8K | 73.39% | **77.10%** | 约 74 分钟 |
+| SFT → GRPO | GSM8K | 75.06% | **80.74%** | 110 分钟 |
+| SFT → GRPO | Math12K | 42.60% | **54.20%** | 142 分钟 |
 
-Strict accuracy requires a correctly formatted answer and a correct final result. Each row has its own initial evaluation. The four runs took approximately six GPU-hours in total. These are historical peak measurements from periodic evaluations on the benchmark test splits. Historical model weights are unavailable for independent checkpoint evaluation, and vLLM weight-reload warnings remain to be investigated. See [experiment details](EXPERIMENTS.md) and [step-level metrics](metrics/historical_eval.csv) for step numbers, hyperparameters, run records and limitations.
+准确率采用严格评测标准，要求输出格式符合规范且最终答案正确。各实验分别记录初始准确率，四次训练累计约消耗 6 GPU 小时。表中最佳准确率为历史训练过程中在基准测试集上定期评测得到的峰值。历史模型权重目前无法用于独立复评，vLLM 权重重载警告的影响仍待验证。具体训练步数、超参数、运行记录和实验限制见[实验详情](EXPERIMENTS.md)与[逐步评测数据](metrics/historical_eval.csv)。
 
-## Implementation
+## 核心实现
 
-- **SFT:** Response-only next-token loss, masked token probabilities and gradient accumulation.
-- **Expert Iteration:** Sample multiple reasoning traces per question, filter by verifiable correctness and fine-tune on accepted traces over successive iterations.
-- **GRPO:** Compute group-relative advantages, token-level importance ratios, clipped policy-gradient loss and response-length-aware normalization.
-- **Generation and grading:** vLLM rollout generation, policy-weight reloads, mathematical answer validation, and zero-shot / three-shot prompt evaluation.
-- **Checkpointing:** Save model, tokenizer, optimizer, random number generator states and training progress, with a completion marker and automatic recovery of the latest complete checkpoint.
+- **监督微调（SFT）**：实现仅针对 response token 的下一词元预测损失、响应掩码和梯度累积。
+- **专家迭代（EI）**：对每道数学题采样多条推理轨迹，根据答案正确性筛选高质量样本，迭代更新模型。
+- **组相对策略优化（GRPO）**：实现组内相对优势计算、token 级重要性采样比率、裁剪策略梯度损失与响应长度归一化。
+- **生成与评测**：利用 vLLM 批量生成 rollout，支持策略权重重载、数学答案验证以及零样本和三样本提示词评测。
+- **断点续训**：保存模型、分词器、优化器、随机数生成器状态及训练进度，通过完成标记自动恢复最新的完整 checkpoint。
 
-## Repository layout
+## 项目结构
 
-| Path | Purpose |
+| 文件 | 功能 |
 | --- | --- |
-| [`cs336_alignment/train_sft_step.py`](cs336_alignment/train_sft_step.py) | Supervised fine-tuning |
-| [`cs336_alignment/train_ei_step.py`](cs336_alignment/train_ei_step.py) | Expert Iteration |
-| [`cs336_alignment/train_grpo.py`](cs336_alignment/train_grpo.py) | GRPO training |
-| [`cs336_alignment/grpo_utils.py`](cs336_alignment/grpo_utils.py) | Group-relative rewards and policy-gradient objectives |
-| [`cs336_alignment/sft_utils.py`](cs336_alignment/sft_utils.py) | Tokenization, response masking and SFT objectives |
-| [`cs336_alignment/checkpointing.py`](cs336_alignment/checkpointing.py) | Checkpoint save and resume |
-| [`scripts/`](scripts/) | Prompt evaluation and checkpoint smoke test |
+| [`cs336_alignment/train_sft_step.py`](cs336_alignment/train_sft_step.py) | SFT 训练流程 |
+| [`cs336_alignment/train_ei_step.py`](cs336_alignment/train_ei_step.py) | 专家迭代训练流程 |
+| [`cs336_alignment/train_grpo.py`](cs336_alignment/train_grpo.py) | GRPO 训练流程 |
+| [`cs336_alignment/grpo_utils.py`](cs336_alignment/grpo_utils.py) | 组内奖励处理与策略梯度损失 |
+| [`cs336_alignment/sft_utils.py`](cs336_alignment/sft_utils.py) | 分词、响应掩码与 SFT 损失 |
+| [`cs336_alignment/checkpointing.py`](cs336_alignment/checkpointing.py) | checkpoint 保存与恢复 |
+| [`scripts/`](scripts/) | 提示词评测与 checkpoint 验证脚本 |
 
-## Getting started
+## 快速开始
 
-Python 3.12 and [uv](https://docs.astral.sh/uv/) are required. GPU training targets Linux x86-64 with a CUDA-compatible NVIDIA GPU. The locked environment retains the original experiment's package indexes and uses a community FlashAttention wheel for PyTorch 2.10 and CUDA 12.9.
+项目使用 Python 3.12 和 [uv](https://docs.astral.sh/uv/) 管理依赖。GPU 训练环境为 Linux x86-64，需要支持 CUDA 的 NVIDIA 显卡。依赖锁定文件保留了原实验使用的软件包镜像，并使用适配 PyTorch 2.10 与 CUDA 12.9 的社区 FlashAttention wheel。
 
 ```bash
 git clone https://github.com/saveTheAshore/MathAlign.git
@@ -48,9 +48,9 @@ uv sync --locked --extra gpu --no-install-package flash-attn
 uv sync --locked --extra gpu
 ```
 
-### Prepare the model and data
+### 准备模型与数据
 
-Download the base model and public benchmark files into the locations expected by the launchers.
+下载基础模型及公开数据集至训练脚本所使用的目录。
 
 ```bash
 uv run --extra gpu hf download Qwen/Qwen2.5-Math-1.5B \
@@ -67,39 +67,39 @@ uv run --extra gpu hf download hiyouga/math12k --repo-type dataset \
 (cd cs336_alignment && uv run --extra gpu python convert_gsm8k.py)
 ```
 
-### Train
+### 模型训练
 
-The supplied launchers reproduce the historical hyperparameters, including periodic benchmark-test evaluation. For a new comparison, create separate validation splits and pass their paths via `VAL_DATA` or `TEST_DATA`, then reserve the original test splits for final evaluation.
+以下训练脚本采用历史实验的超参数，并在训练期间定期评测基准测试集。如果需要开展新的对比实验，可划分独立验证集，通过 `VAL_DATA` 或 `TEST_DATA` 指定其路径，同时保留原始测试集用于最终评测。
 
 ```bash
 export SWANLAB_MODE=local
 
-# Generate the SFT initialization checkpoint.
+# 首先进行 SFT，获得后续训练的初始化模型
 bash cs336_alignment/run_sft_step.sh
 
-# Independent branches initialized from SFT.
+# 从 SFT 模型出发，分别进行 EI 和 GRPO 训练
 bash cs336_alignment/run_ei_step.sh
 bash cs336_alignment/run_grpo_step.sh
 bash cs336_alignment/run_grpo_math12k.sh
 ```
 
-Each launcher accepts a custom `MODEL_ID`, training and evaluation data paths and `OUTPUT_BASE` through environment variables. To resume an interrupted run with the same output directory, set `RESUME_ARG="--resume auto"` before invoking its launcher.
+各训练脚本均支持通过环境变量自定义 `MODEL_ID`、训练集及评测集路径和 `OUTPUT_BASE`。如需恢复中断的训练，可在使用相同输出目录的前提下，运行脚本前设置 `RESUME_ARG="--resume auto"`。
 
-### Evaluate and verify checkpoints
+### 模型评测与断点恢复验证
 
 ```bash
-# Small GPU prompt-evaluation run.
+# 在 GPU 上进行小规模提示词评测
 uv run --extra gpu python scripts/evaluate_gsm8k_prompts.py \
   --model models/Qwen2.5-Math-1.5B --limit 16
 
-# CPU-only checkpoint round-trip test (also works on CUDA with --device cuda:0).
+# 在 CPU 上验证 checkpoint 保存与恢复（GPU 可使用 --device cuda:0）
 uv run python scripts/smoke_checkpoint.py --device cpu
 ```
 
-For CPU-only local verification, `uv sync --locked` suffices.
+仅进行本地 CPU 验证时，执行 `uv sync --locked` 即可安装所需依赖。
 
-## Acknowledgments
+## 致谢
 
-Built as a mathematical reasoning alignment project based on [Stanford CS336](https://stanford-cs336.github.io/spring2026/) Assignment 5. Course scaffolding and prompts retain their original attribution. The included math grader is adapted from [Understand R1-Zero](https://github.com/sail-sg/understand-r1-zero) and retains its Apache 2.0 notice and [license text](licenses/Apache-2.0.txt).
+本项目基于 [Stanford CS336](https://stanford-cs336.github.io/spring2026/) Assignment 5 开展数学推理对齐实验，课程基础代码与提示词保留原始署名。数学答案评测器改编自 [Understand R1-Zero](https://github.com/sail-sg/understand-r1-zero)，并保留 Apache 2.0 版权声明及[许可证文本](licenses/Apache-2.0.txt)。
 
-Model and dataset sources: [Qwen2.5-Math-1.5B](https://huggingface.co/Qwen/Qwen2.5-Math-1.5B), [GSM8K](https://github.com/openai/grade-school-math), [Math12K](https://huggingface.co/datasets/hiyouga/math12k).
+基础模型及数据集来源：[Qwen2.5-Math-1.5B](https://huggingface.co/Qwen/Qwen2.5-Math-1.5B)、[GSM8K](https://github.com/openai/grade-school-math)、[Math12K](https://huggingface.co/datasets/hiyouga/math12k)。
