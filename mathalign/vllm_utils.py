@@ -8,6 +8,8 @@ import logging
 import os
 import signal
 import subprocess
+import sys
+from pathlib import Path
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -123,13 +125,15 @@ def start_server(
     logging_level: str,
     gpu_memory_utilization: float = 0.9,
 ) -> subprocess.Popen:
+    model_id = str(Path(model_id).expanduser().resolve())
     env = os.environ.copy()
     env["CUDA_VISIBLE_DEVICES"] = str(gpu)
     env["VLLM_SERVER_DEV_MODE"] = "1"
     env["VLLM_LOGGING_LEVEL"] = logging_level
     command = [
-        "vllm",
-        "serve",
+        sys.executable,
+        "-m",
+        "vllm.entrypoints.openai.api_server",
         model_id,
         "--host",
         host,

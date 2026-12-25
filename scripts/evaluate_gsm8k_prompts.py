@@ -99,7 +99,12 @@ def evaluate_prompt(
                 "response": generation.text,
                 "token_ids": generation.token_ids,
                 "finish_reason": generation.finish_reason,
+                "generated_tokens": len(generation.token_ids),
+                "truncated": generation.finish_reason == "length",
                 **metrics,
+                "strict_accuracy": float(metrics.get("reward", 0.0) == 1.0),
+                "answer_accuracy": float(metrics.get("answer_reward", 0.0) == 1.0),
+                "format_accuracy": float(metrics.get("format_reward", 0.0) == 1.0),
                 "category": category_for(metrics),
             }
         )
@@ -117,12 +122,18 @@ def summarize_results(path: Path) -> None:
             prompt_counts["total"] += 1
             prompt_counts["format_reward"] += record["format_reward"]
             prompt_counts["answer_reward"] += record["answer_reward"]
+            prompt_counts["strict_accuracy"] += record["strict_accuracy"]
+            prompt_counts["generated_tokens"] += record["generated_tokens"]
+            prompt_counts["truncated"] += record["truncated"]
     for prompt, prompt_counts in counts.items():
         total = prompt_counts["total"]
         print(
             f"{prompt}: n={total}, "
             f"format_reward={prompt_counts['format_reward'] / total:.1%}, "
-            f"answer_reward={prompt_counts['answer_reward'] / total:.1%}"
+            f"answer_reward={prompt_counts['answer_reward'] / total:.1%}, "
+            f"strict_accuracy={prompt_counts['strict_accuracy'] / total:.1%}, "
+            f"avg_tokens={prompt_counts['generated_tokens'] / total:.1f}, "
+            f"truncated={prompt_counts['truncated'] / total:.1%}"
         )
 
 

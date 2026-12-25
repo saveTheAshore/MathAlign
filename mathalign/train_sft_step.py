@@ -109,7 +109,7 @@ def run_sft_experiment(args):
         model_source,
         torch_dtype=torch.bfloat16,
         low_cpu_mem_usage=True,
-        attn_implementation="flash_attention_2"
+        attn_implementation="sdpa"
     ).to(args.device)
 
     policy.gradient_checkpointing_enable()
@@ -321,8 +321,8 @@ if __name__=="__main__":
 
     # 路径
     parser.add_argument("--model_id", type=str, default="models/Qwen2.5-Math-1.5B")
-    parser.add_argument("--train_data_path", type=str, default="data/gsm8k/train_sft_reason_gsm8k_raw.jsonl")
-    parser.add_argument("--val_data_path", type=str, default="data/gsm8k/test.jsonl")
+    parser.add_argument("--train_data_path", type=str, default="data/gsm8k/train_sft_reason_gsm8k_split.jsonl")
+    parser.add_argument("--val_data_path", type=str, default="data/gsm8k/validation.jsonl")
     parser.add_argument("--prompt_path", type=str, default="mathalign/prompts/r1_zero.prompt")
     parser.add_argument("--output_dir", type=str, default="results/checkpoints")
     parser.add_argument("--resume", type=str, nargs="?", const="auto", default=None,

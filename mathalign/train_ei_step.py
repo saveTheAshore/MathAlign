@@ -13,6 +13,7 @@ from vllm import LLM,SamplingParams
 from unittest.mock import patch
 import tempfile
 import shutil
+from pathlib import Path
 
 from mathalign.sft_utils import(
     tokenize_prompt_and_output,
@@ -98,6 +99,38 @@ def load_gsm8k_dataset(path,prompt_template=None):
             })
     return processed_items
 
+def retain_best_validation_model(checkpoint: Path, accuracy: float) -> None:
+    """Keep the best round's inference files independently of resume checkpoint pruning."""
+    directory = checkpoint.parent / "best_validation"
+    directory.mkdir(exist_ok=True)
+    pointer = directory / "selected.json"
+    previous = json.loads(pointer.read_text()) if pointer.exists() else None
+    if previous and accuracy <= previous["validation_accuracy"]:
+        return
+
+    candidate = Path(tempfile.mkdtemp(prefix=f"{checkpoint.name}-", dir=directory))
+    try:
+        shutil.copytree(get_model_dir(checkpoint), candidate / "model", copy_function=os.link)
+        shutil.copytree(get_tokenizer_dir(checkpoint), candidate / "tokenizer", copy_function=os.link)
+        temporary_pointer = candidate / "selection.json"
+        training_state = load_training_state(checkpoint)
+        selection = {
+            "path": candidate.name,
+            "round": training_state["next_ei_step"],
+            "global_step": training_state["global_step"],
+            "validation_accuracy": accuracy,
+        }
+        temporary_pointer.write_text(json.dumps(selection, indent=2) + "\n")
+        temporary_pointer.replace(pointer)
+    except Exception:
+        shutil.rmtree(candidate)
+        raise
+
+    if previous:
+        shutil.rmtree(directory / previous["path"])
+    print(f"[EI] Best round checkpoint: {candidate} ({accuracy:.2%})", flush=True)
+
+
 def run_expert_iteration(args):
     grad_accum_steps=args.batch_size//args.micro_batch_size
     assert args.save_every_steps>0 and args.eval_every_steps>0
@@ -146,7 +179,7 @@ def run_expert_iteration(args):
         model_source,
         torch_dtype=torch.bfloat16,
         low_cpu_mem_usage=True,
-        attn_implementation="flash_attention_2"
+        attn_implementation="sdpa"
     ).to(args.device)
     policy.gradient_checkpointing_enable()
 
@@ -379,7 +412,9 @@ def run_expert_iteration(args):
         print(f"Accuracy: {metrics.get('eval/accuracy',0):.2%}")
 
         # 本轮结束: 保存到轮次边界 (下一轮重新 rollout)
-        save_ckpt(next_ei_step=ei_step+1,inner_step=0,expert_data=None)
+        round_checkpoint = save_ckpt(next_ei_step=ei_step+1,inner_step=0,expert_data=None)
+        if args.save_best_validation_model:
+            retain_best_validation_model(round_checkpoint, metrics["eval/accuracy"])
         current_expert_data=None
         completed_inner=0
 
@@ -403,14 +438,16 @@ if __name__ == "__main__":
     
     # 路径配置
     parser.add_argument("--model_id", type=str, default="models/Qwen2.5-Math-1.5B")
-    parser.add_argument("--train_data_path", type=str, default="data/gsm8k/train_sft_reason_gsm8k_raw.jsonl")
-    parser.add_argument("--val_data_path", type=str, default="data/gsm8k/test.jsonl")
+    parser.add_argument("--train_data_path", type=str, default="data/gsm8k/train_split.jsonl")
+    parser.add_argument("--val_data_path", type=str, default="data/gsm8k/validation.jsonl")
     parser.add_argument("--prompt_path", type=str, default="mathalign/prompts/r1_zero.prompt")
     parser.add_argument("--output_dir", type=str, default="results/ei_checkpoints")
     parser.add_argument("--resume", type=str, nargs="?", const="auto", default=None,
                         help="断点续训: 传 auto 自动加载 output_dir 下最新的完整 checkpoint, 或传入具体 checkpoint 目录")
     parser.add_argument("--keep_last_n_checkpoints", type=int, default=0,
                         help="只保留最近 N 个 checkpoint (0 表示全部保留)")
+    parser.add_argument("--save_best_validation_model", action="store_true",
+                        help="保留轮末验证准确率最高的模型和 tokenizer，平分时保留较早轮次")
 
     # 基础训练参数
     parser.add_argument("--lr", type=float, default=1e-5)
